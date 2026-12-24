@@ -1,0 +1,37 @@
+series,metric,unit,mean,sample_sd,n_seeds
+bp_history,normalized_accuracy_auc_percent,percent,79.6134166667,1.3007092002,3
+bp_history,starting_accuracy_percent,percent,10.3277777778,1.2778990281,3
+bp_history,final_accuracy_percent,percent,88.8611111111,0.5435514218,3
+bp_history,accuracy_gain_percentage_points,percentage points,78.5333333333,1.0106323653,3
+bp_history,starting_cross_entropy,nats per example,4.1518575380,0.3042631736,3
+bp_history,final_cross_entropy,nats per example,0.3595811908,0.0166539505,3
+cbp_history,normalized_accuracy_auc_percent,percent,87.1613333333,0.2943691819,3
+cbp_history,starting_accuracy_percent,percent,10.0866666667,1.7960171986,3
+cbp_history,final_accuracy_percent,percent,93.1211111111,0.0616741737,3
+cbp_history,accuracy_gain_percentage_points,percentage points,83.0344444444,1.7508484716,3
+cbp_history,starting_cross_entropy,nats per example,3.8611131148,0.2995214244,3
+cbp_history,final_cross_entropy,nats per example,0.2162958696,0.0028383182,3
+fresh,normalized_accuracy_auc_percent,percent,86.7385000000,0.3001683671,3
+fresh,starting_accuracy_percent,percent,9.2822222222,0.4983342624,3
+fresh,final_accuracy_percent,percent,93.0422222222,0.5421596048,3
+fresh,accuracy_gain_percentage_points,percentage points,83.7600000000,0.4573960113,3
+fresh,starting_cross_entropy,nats per example,2.3502125758,0.0082086436,3
+fresh,final_cross_entropy,nats per example,0.2269019053,0.0168896295,3
+cbp_history_minus_bp_history,normalized_accuracy_auc_percent,percentage points,7.5479166667,1.1103203460,3
+cbp_history_minus_bp_history,starting_accuracy_percent,percentage points,-0.2411111111,1.8033497637,3
+cbp_history_minus_bp_history,final_accuracy_percent,percentage points,4.2600000000,0.5179875588,3
+cbp_history_minus_bp_history,accuracy_gain_percentage_points,percentage points,4.5011111111,2.0548271983,3
+cbp_history_minus_bp_history,starting_cross_entropy,nats per example,-0.2907444232,0.4954376975,3
+cbp_history_minus_bp_history,final_cross_entropy,nats per example,-0.1432853213,0.0139375632,3
+cbp_history_minus_fresh,normalized_accuracy_auc_percent,percentage points,0.4228333333,0.0652174248,3
+cbp_history_minus_fresh,starting_accuracy_percent,percentage points,0.8044444444,1.5613609923,3
+cbp_history_minus_fresh,final_accuracy_percent,percentage points,0.0788888889,0.4961667880,3
+cbp_history_minus_fresh,accuracy_gain_percentage_points,percentage points,-0.7255555556,2.0475143015,3
+cbp_history_minus_fresh,starting_cross_entropy,nats per example,1.5109005390,0.3021568626,3
+cbp_history_minus_fresh,final_cross_entropy,nats per example,-0.0106060357,0.0141342077,3
+bp_history_minus_fresh,normalized_accuracy_auc_percent,percentage points,-7.1250833333,1.0582027610,3
+bp_history_minus_fresh,starting_accuracy_percent,percentage points,1.0455555556,1.6112704902,3
+bp_history_minus_fresh,final_accuracy_percent,percentage points,-4.1811111111,0.2160846885,3
+bp_history_minus_fresh,accuracy_gain_percentage_points,percentage points,-5.2266666667,1.4026760139,3
+bp_history_minus_fresh,starting_cross_entropy,nats per example,1.8016449622,0.2960612860,3
+bp_history_minus_fresh,final_cross_entropy,nats per example,0.1326792856,0.0081327087,3

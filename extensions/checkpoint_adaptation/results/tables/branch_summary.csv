@@ -1,0 +1,163 @@
+seed,task_index,series,metric,unit,value
+1,150,bp_history,normalized_accuracy_auc_percent,percent,77.9752500000
+1,150,bp_history,starting_accuracy_percent,percent,8.8300000000
+1,150,bp_history,final_accuracy_percent,percent,88.6500000000
+1,150,bp_history,accuracy_gain_percentage_points,percentage points,79.8200000000
+1,150,bp_history,starting_cross_entropy,nats per example,4.2879182770
+1,150,bp_history,final_cross_entropy,nats per example,0.3663332851
+1,150,cbp_history,normalized_accuracy_auc_percent,percent,86.9172500000
+1,150,cbp_history,starting_accuracy_percent,percent,9.5500000000
+1,150,cbp_history,final_accuracy_percent,percent,92.0800000000
+1,150,cbp_history,accuracy_gain_percentage_points,percentage points,82.5300000000
+1,150,cbp_history,starting_cross_entropy,nats per example,4.2626697144
+1,150,cbp_history,final_cross_entropy,nats per example,0.2490446810
+1,150,fresh,normalized_accuracy_auc_percent,percent,85.2350000000
+1,150,fresh,starting_accuracy_percent,percent,8.2000000000
+1,150,fresh,final_accuracy_percent,percent,91.8800000000
+1,150,fresh,accuracy_gain_percentage_points,percentage points,83.6800000000
+1,150,fresh,starting_cross_entropy,nats per example,2.3209991058
+1,150,fresh,final_cross_entropy,nats per example,0.2606564617
+1,151,bp_history,normalized_accuracy_auc_percent,percent,79.1330000000
+1,151,bp_history,starting_accuracy_percent,percent,11.6900000000
+1,151,bp_history,final_accuracy_percent,percent,88.2500000000
+1,151,bp_history,accuracy_gain_percentage_points,percentage points,76.5600000000
+1,151,bp_history,starting_cross_entropy,nats per example,3.7387808754
+1,151,bp_history,final_cross_entropy,nats per example,0.3745489617
+1,151,cbp_history,normalized_accuracy_auc_percent,percent,87.0575000000
+1,151,cbp_history,starting_accuracy_percent,percent,9.1900000000
+1,151,cbp_history,final_accuracy_percent,percent,93.8500000000
+1,151,cbp_history,accuracy_gain_percentage_points,percentage points,84.6600000000
+1,151,cbp_history,starting_cross_entropy,nats per example,4.3139150406
+1,151,cbp_history,final_cross_entropy,nats per example,0.1995887427
+1,151,fresh,normalized_accuracy_auc_percent,percent,87.2970000000
+1,151,fresh,starting_accuracy_percent,percent,8.1600000000
+1,151,fresh,final_accuracy_percent,percent,93.2100000000
+1,151,fresh,accuracy_gain_percentage_points,percentage points,85.0500000000
+1,151,fresh,starting_cross_entropy,nats per example,2.3747676273
+1,151,fresh,final_cross_entropy,nats per example,0.2239534676
+1,152,bp_history,normalized_accuracy_auc_percent,percent,78.8487500000
+1,152,bp_history,starting_accuracy_percent,percent,9.7600000000
+1,152,bp_history,final_accuracy_percent,percent,88.0800000000
+1,152,bp_history,accuracy_gain_percentage_points,percentage points,78.3200000000
+1,152,bp_history,starting_cross_entropy,nats per example,4.0559171333
+1,152,bp_history,final_cross_entropy,nats per example,0.3897722859
+1,152,cbp_history,normalized_accuracy_auc_percent,percent,86.4945000000
+1,152,cbp_history,starting_accuracy_percent,percent,5.4200000000
+1,152,cbp_history,final_accuracy_percent,percent,93.2500000000
+1,152,cbp_history,accuracy_gain_percentage_points,percentage points,87.8300000000
+1,152,cbp_history,starting_cross_entropy,nats per example,4.0442959656
+1,152,cbp_history,final_cross_entropy,nats per example,0.2099220621
+1,152,fresh,normalized_accuracy_auc_percent,percent,86.6957500000
+1,152,fresh,starting_accuracy_percent,percent,10.2300000000
+1,152,fresh,final_accuracy_percent,percent,92.1800000000
+1,152,fresh,accuracy_gain_percentage_points,percentage points,81.9500000000
+1,152,fresh,starting_cross_entropy,nats per example,2.3458813297
+1,152,fresh,final_cross_entropy,nats per example,0.2545606601
+2,150,bp_history,normalized_accuracy_auc_percent,percent,79.5895000000
+2,150,bp_history,starting_accuracy_percent,percent,9.6200000000
+2,150,bp_history,final_accuracy_percent,percent,89.6500000000
+2,150,bp_history,accuracy_gain_percentage_points,percentage points,80.0300000000
+2,150,bp_history,starting_cross_entropy,nats per example,4.7221418396
+2,150,bp_history,final_cross_entropy,nats per example,0.3485686506
+2,150,cbp_history,normalized_accuracy_auc_percent,percent,87.9127500000
+2,150,cbp_history,starting_accuracy_percent,percent,9.3500000000
+2,150,cbp_history,final_accuracy_percent,percent,93.5300000000
+2,150,cbp_history,accuracy_gain_percentage_points,percentage points,84.1800000000
+2,150,cbp_history,starting_cross_entropy,nats per example,3.8431440643
+2,150,cbp_history,final_cross_entropy,nats per example,0.2040800917
+2,150,fresh,normalized_accuracy_auc_percent,percent,86.9655000000
+2,150,fresh,starting_accuracy_percent,percent,7.4100000000
+2,150,fresh,final_accuracy_percent,percent,93.6100000000
+2,150,fresh,accuracy_gain_percentage_points,percentage points,86.2000000000
+2,150,fresh,starting_cross_entropy,nats per example,2.3618235600
+2,150,fresh,final_cross_entropy,nats per example,0.2048833032
+2,151,bp_history,normalized_accuracy_auc_percent,percent,79.2282500000
+2,151,bp_history,starting_accuracy_percent,percent,9.8000000000
+2,151,bp_history,final_accuracy_percent,percent,89.6300000000
+2,151,bp_history,accuracy_gain_percentage_points,percentage points,79.8300000000
+2,151,bp_history,starting_cross_entropy,nats per example,4.0787109810
+2,151,bp_history,final_cross_entropy,nats per example,0.3248032918
+2,151,cbp_history,normalized_accuracy_auc_percent,percent,86.9327500000
+2,151,cbp_history,starting_accuracy_percent,percent,10.8500000000
+2,151,cbp_history,final_accuracy_percent,percent,93.4300000000
+2,151,cbp_history,accuracy_gain_percentage_points,percentage points,82.5800000000
+2,151,cbp_history,starting_cross_entropy,nats per example,3.6603167053
+2,151,cbp_history,final_cross_entropy,nats per example,0.2075190622
+2,151,fresh,normalized_accuracy_auc_percent,percent,86.6400000000
+2,151,fresh,starting_accuracy_percent,percent,9.8100000000
+2,151,fresh,final_accuracy_percent,percent,93.7000000000
+2,151,fresh,accuracy_gain_percentage_points,percentage points,83.8900000000
+2,151,fresh,starting_cross_entropy,nats per example,2.3988713169
+2,151,fresh,final_cross_entropy,nats per example,0.2053082413
+2,152,bp_history,normalized_accuracy_auc_percent,percent,78.4655000000
+2,152,bp_history,starting_accuracy_percent,percent,8.1300000000
+2,152,bp_history,final_accuracy_percent,percent,87.2500000000
+2,152,bp_history,accuracy_gain_percentage_points,percentage points,79.1200000000
+2,152,bp_history,starting_cross_entropy,nats per example,4.6949323380
+2,152,bp_history,final_cross_entropy,nats per example,0.4012135295
+2,152,cbp_history,normalized_accuracy_auc_percent,percent,87.0587500000
+2,152,cbp_history,starting_accuracy_percent,percent,12.0500000000
+2,152,cbp_history,final_accuracy_percent,percent,92.5900000000
+2,152,cbp_history,accuracy_gain_percentage_points,percentage points,80.5400000000
+2,152,cbp_history,starting_cross_entropy,nats per example,3.5680844635
+2,152,cbp_history,final_cross_entropy,nats per example,0.2340048601
+2,152,fresh,normalized_accuracy_auc_percent,percent,86.8225000000
+2,152,fresh,starting_accuracy_percent,percent,12.2800000000
+2,152,fresh,final_accuracy_percent,percent,92.5000000000
+2,152,fresh,accuracy_gain_percentage_points,percentage points,80.2200000000
+2,152,fresh,starting_cross_entropy,nats per example,2.3178006004
+2,152,fresh,final_cross_entropy,nats per example,0.2393503716
+3,150,bp_history,normalized_accuracy_auc_percent,percent,81.3572500000
+3,150,bp_history,starting_accuracy_percent,percent,11.7200000000
+3,150,bp_history,final_accuracy_percent,percent,89.4900000000
+3,150,bp_history,accuracy_gain_percentage_points,percentage points,77.7700000000
+3,150,bp_history,starting_cross_entropy,nats per example,3.7179701630
+3,150,bp_history,final_cross_entropy,nats per example,0.3394592668
+3,150,cbp_history,normalized_accuracy_auc_percent,percent,86.5875000000
+3,150,cbp_history,starting_accuracy_percent,percent,9.1500000000
+3,150,cbp_history,final_accuracy_percent,percent,92.8400000000
+3,150,cbp_history,accuracy_gain_percentage_points,percentage points,83.6900000000
+3,150,cbp_history,starting_cross_entropy,nats per example,3.8287070892
+3,150,cbp_history,final_cross_entropy,nats per example,0.2187157674
+3,150,fresh,normalized_accuracy_auc_percent,percent,86.5317500000
+3,150,fresh,starting_accuracy_percent,percent,9.5400000000
+3,150,fresh,final_accuracy_percent,percent,93.6700000000
+3,150,fresh,accuracy_gain_percentage_points,percentage points,84.1300000000
+3,150,fresh,starting_cross_entropy,nats per example,2.3566256058
+3,150,fresh,final_cross_entropy,nats per example,0.2092510041
+3,151,bp_history,normalized_accuracy_auc_percent,percent,81.2677500000
+3,151,bp_history,starting_accuracy_percent,percent,11.0600000000
+3,151,bp_history,final_accuracy_percent,percent,90.0000000000
+3,151,bp_history,accuracy_gain_percentage_points,percentage points,78.9400000000
+3,151,bp_history,starting_cross_entropy,nats per example,4.3545140366
+3,151,bp_history,final_cross_entropy,nats per example,0.3290543642
+3,151,cbp_history,normalized_accuracy_auc_percent,percent,87.5127500000
+3,151,cbp_history,starting_accuracy_percent,percent,9.2800000000
+3,151,cbp_history,final_accuracy_percent,percent,94.4500000000
+3,151,cbp_history,accuracy_gain_percentage_points,percentage points,85.1700000000
+3,151,cbp_history,starting_cross_entropy,nats per example,3.8580099812
+3,151,cbp_history,final_cross_entropy,nats per example,0.1808748420
+3,151,fresh,normalized_accuracy_auc_percent,percent,87.6670000000
+3,151,fresh,starting_accuracy_percent,percent,9.9800000000
+3,151,fresh,final_accuracy_percent,percent,93.8800000000
+3,151,fresh,accuracy_gain_percentage_points,percentage points,83.9000000000
+3,151,fresh,starting_cross_entropy,nats per example,2.3309927822
+3,151,fresh,final_cross_entropy,nats per example,0.2035105281
+3,152,bp_history,normalized_accuracy_auc_percent,percent,80.6555000000
+3,152,bp_history,starting_accuracy_percent,percent,12.3400000000
+3,152,bp_history,final_accuracy_percent,percent,88.7500000000
+3,152,bp_history,accuracy_gain_percentage_points,percentage points,76.4100000000
+3,152,bp_history,starting_cross_entropy,nats per example,3.7158321983
+3,152,bp_history,final_cross_entropy,nats per example,0.3624770820
+3,152,cbp_history,normalized_accuracy_auc_percent,percent,87.9782500000
+3,152,cbp_history,starting_accuracy_percent,percent,15.9400000000
+3,152,cbp_history,final_accuracy_percent,percent,92.0700000000
+3,152,cbp_history,accuracy_gain_percentage_points,percentage points,76.1300000000
+3,152,cbp_history,starting_cross_entropy,nats per example,3.3708750092
+3,152,cbp_history,final_cross_entropy,nats per example,0.2429127169
+3,152,fresh,normalized_accuracy_auc_percent,percent,86.7920000000
+3,152,fresh,starting_accuracy_percent,percent,7.9300000000
+3,152,fresh,final_accuracy_percent,percent,92.7500000000
+3,152,fresh,accuracy_gain_percentage_points,percentage points,84.8200000000
+3,152,fresh,starting_cross_entropy,nats per example,2.3441512543
+3,152,fresh,final_cross_entropy,nats per example,0.2406431095

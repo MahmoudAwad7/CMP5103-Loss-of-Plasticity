@@ -1,0 +1,37 @@
+seed,series,metric,unit,value
+1,bp,first_10_tasks_mean_percent,percent,92.7848333333
+1,bp,last_10_tasks_mean_percent,percent,87.0040000000
+1,bp,overall_percent,percent,89.3735222222
+1,bp,last_10_minus_first_10_percentage_points,percentage points,-5.7808333333
+1,cbp,first_10_tasks_mean_percent,percent,92.8170000000
+1,cbp,last_10_tasks_mean_percent,percent,92.3708333333
+1,cbp,overall_percent,percent,92.4194666667
+1,cbp,last_10_minus_first_10_percentage_points,percentage points,-0.4461666667
+1,cbp_minus_bp,first_10_tasks_mean_percent,percentage points,0.0321666667
+1,cbp_minus_bp,last_10_tasks_mean_percent,percentage points,5.3668333333
+1,cbp_minus_bp,overall_percent,percentage points,3.0459444444
+1,cbp_minus_bp,last_10_minus_first_10_percentage_points,percentage points,5.3346666667
+2,bp,first_10_tasks_mean_percent,percent,92.8250000000
+2,bp,last_10_tasks_mean_percent,percent,87.4733333333
+2,bp,overall_percent,percent,89.2979111111
+2,bp,last_10_minus_first_10_percentage_points,percentage points,-5.3516666667
+2,cbp,first_10_tasks_mean_percent,percent,92.8858333333
+2,cbp,last_10_tasks_mean_percent,percent,92.2861666667
+2,cbp,overall_percent,percent,92.3911666667
+2,cbp,last_10_minus_first_10_percentage_points,percentage points,-0.5996666667
+2,cbp_minus_bp,first_10_tasks_mean_percent,percentage points,0.0608333333
+2,cbp_minus_bp,last_10_tasks_mean_percent,percentage points,4.8128333333
+2,cbp_minus_bp,overall_percent,percentage points,3.0932555556
+2,cbp_minus_bp,last_10_minus_first_10_percentage_points,percentage points,4.7520000000
+3,bp,first_10_tasks_mean_percent,percent,92.6943333333
+3,bp,last_10_tasks_mean_percent,percent,87.6565000000
+3,bp,overall_percent,percent,89.3788555556
+3,bp,last_10_minus_first_10_percentage_points,percentage points,-5.0378333333
+3,cbp,first_10_tasks_mean_percent,percent,92.7628333333
+3,cbp,last_10_tasks_mean_percent,percent,92.4241666667
+3,cbp,overall_percent,percent,92.3903444444
+3,cbp,last_10_minus_first_10_percentage_points,percentage points,-0.3386666667
+3,cbp_minus_bp,first_10_tasks_mean_percent,percentage points,0.0685000000
+3,cbp_minus_bp,last_10_tasks_mean_percent,percentage points,4.7676666667
+3,cbp_minus_bp,overall_percent,percentage points,3.0114888889
+3,cbp_minus_bp,last_10_minus_first_10_percentage_points,percentage points,4.6991666667

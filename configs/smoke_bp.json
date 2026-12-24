@@ -1,0 +1,22 @@
+{
+  "method": "bp",
+  "width": 100,
+  "learning_rate": 0.003,
+  "num_tasks": 2,
+  "examples_per_task": 32,
+  "batch_size": 1,
+  "initialization_seed": 11,
+  "permutation_seed": 22,
+  "ordering_seed": 33,
+  "method_seed": 44,
+  "source": "synthetic",
+  "synthetic_size": 128,
+  "synthetic_seed": 55,
+  "device": "cpu",
+  "cpu_threads": 1,
+  "log_every": 16,
+  "checkpoint_every": 32,
+  "output_dir": "runs/smoke-bp",
+  "purpose": "infrastructure_smoke"
+}
+

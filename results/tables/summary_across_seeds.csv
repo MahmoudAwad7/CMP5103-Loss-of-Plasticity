@@ -1,0 +1,13 @@
+series,metric,unit,mean,sample_sd,n
+bp,first_10_tasks_mean_percent,percent,92.7680555556,0.0669295511,3
+bp,last_10_tasks_mean_percent,percent,87.3779444444,0.3365461968,3
+bp,overall_percent,percent,89.3500962963,0.0452723014,3
+bp,last_10_minus_first_10_percentage_points,percentage points,-5.3901111111,0.3729889160,3
+cbp,first_10_tasks_mean_percent,percent,92.8218888889,0.0616455670,3
+cbp,last_10_tasks_mean_percent,percent,92.3603888889,0.0695903356,3
+cbp,overall_percent,percent,92.4003259259,0.0165814649,3
+cbp,last_10_minus_first_10_percentage_points,percentage points,-0.4615000000,0.1311738668,3
+cbp_minus_bp,first_10_tasks_mean_percent,percentage points,0.0538333333,0.0191514432,3
+cbp_minus_bp,last_10_tasks_mean_percent,percentage points,4.9824444444,0.3336556914,3
+cbp_minus_bp,overall_percent,percentage points,3.0502296296,0.0410514196,3
+cbp_minus_bp,last_10_minus_first_10_percentage_points,percentage points,4.9286111111,0.3526452551,3
