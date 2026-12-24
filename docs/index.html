@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loss of Plasticity in Deep Continual Learning | CMP5103</title>
+  <meta name="description" content="The CMP5103 Artificial Intelligence project report on replicating and extending Loss of Plasticity in Deep Continual Learning.">
+  <link rel="stylesheet" href="css/style.css?v=report-navigation">
+  <script src="js/main.js?v=report-navigation" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#report">Skip to the report</a>
+
+  <header class="project-header">
+    <div class="project-header-inner">
+      <p class="course-label">CMP5103 · Artificial Intelligence</p>
+      <h1>Loss of Plasticity in Deep Continual Learning</h1>
+      <p class="paper-title">
+        <i>Paper Replication and Extension</i><br>
+        Mahmoud Awad · Bahçeşehir University<br>
+        Instructor: Prof. Barış Özcan<br>
+        Program: M.Sc. in Computer Engineering
+      </p>
+      <a class="paper-link" href="https://doi.org/10.1038/s41586-024-07711-7">Original paper</a>
+      <a class="paper-link" href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity">GitHub Repository</a>
+    </div>
+  </header>
+
+  <div class="method-layout">
+    <aside class="section-rail">
+      <nav class="section-nav" data-section-nav aria-labelledby="contents-title">
+        <h2 id="contents-title">On this page</h2>
+        <ul>
+          <li><a href="#summary-scorecard">Summary and Scorecard</a></li>
+          <li>
+            <div class="method-nav-row">
+              <a href="#method">The Method Explained</a>
+              <button class="method-nav-toggle" id="method-nav-toggle" type="button" aria-label="Method Explained subsections" aria-controls="method-nav-links" aria-expanded="true" hidden>▾</button>
+            </div>
+            <ul id="method-nav-links">
+              <li><a href="#research-problem">Loss of Plasticity</a></li>
+              <li><a href="#continual-learning">Continual Learning and Permuted MNIST</a></li>
+              <li><a href="#standard-backpropagation">Standard Backpropagation</a></li>
+              <li><a href="#continual-backpropagation">Continual Backpropagation</a></li>
+              <li><a href="#cbp-steps">CBP Algorithm Step by Step</a></li>
+              <li><a href="#worked-example">Numerical Worked Example</a></li>
+              <li><a href="#why-cbp-works">Why CBP Works</a></li>
+            </ul>
+          </li>
+          <li><a href="#implementation">Implementation</a></li>
+          <li><a href="#results">Results</a></li>
+          <li><a href="#extension">Extension</a></li>
+          <li><a href="#discussion">Discussion</a></li>
+          <li><a href="#reproduce">Reproduce It Yourself</a></li>
+          <li><a href="#references-ai-use">References and AI Use</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main id="report" tabindex="-1">
+      <section class="method-section" id="summary-scorecard" aria-labelledby="summary-scorecard-title">
+        <h2 id="summary-scorecard-title">Summary and Scorecard</h2>
+        <div class="section-content">
+          <p>We examined whether Continual Backpropagation (CBP) preserves a neural network&rsquo;s ability to learn new tasks during continual training. In a scaled reproduction of <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=20">Extended Data Figure 4a</a>, standard backpropagation (BP) lost more online accuracy than CBP over 150 Permuted MNIST tasks across three paired seeds. On unseen permutations, CBP-trained checkpoints adapted better than BP-trained checkpoints under the same SGD protocol with neuron renewal disabled.</p>
+          <div class="table-scroll" role="region" aria-label="Reproduction scorecard" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Scientific Claim</th><th scope="col">Reproduction Status</th><th scope="col">Supporting Evidence</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Standard BP loses plasticity across successive Online Permuted MNIST tasks.</th>
+                  <td><span class="scorecard-status reproduced">Reproduced</span></td>
+                  <td>BP online accuracy fell by <strong>5.39 &plusmn; 0.37 pp</strong> from the first ten tasks to the final ten.</td>
+                </tr>
+                <tr>
+                  <th scope="row">CBP prevents a decline in online accuracy across successive tasks.</th>
+                  <td><span class="scorecard-status">Partly Reproduced</span></td>
+                  <td>CBP stayed near 92% but showed a small early-to-late decline of <strong>0.46 &plusmn; 0.13 pp</strong>.</td>
+                </tr>
+                <tr>
+                  <th scope="row">CBP achieves higher late-task online accuracy than BP.</th>
+                  <td><span class="scorecard-status reproduced">Reproduced</span></td>
+                  <td>CBP led by <strong>4.98 &plusmn; 0.33 pp</strong> over the final ten tasks, with an advantage in all three seed pairs.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The statuses describe qualitative agreement at a reduced scale of 150 tasks and 100 units per hidden layer, compared with 800 tasks and 2,000 units in the published target. Values are means &plusmn; sample standard deviations across three paired seeds. <strong>pp</strong> denotes percentage points.</p>
+
+          <h3>Extension Finding</h3>
+          <p>With neuron renewal disabled, CBP-trained checkpoints exceeded BP-trained checkpoints by <strong>7.55 &plusmn; 1.11 pp</strong> in normalized held-out accuracy AUC over 20,000 SGD updates. This suggests that the adaptation advantage of CBP extends beyond active neuron renewal.</p>
+        </div>
+      </section>
+
+      <section class="method-section" aria-labelledby="method">
+        <h2 id="method">The Method Explained</h2>
+
+      <section class="method-section" id="research-problem" aria-labelledby="research-problem-title">
+        <h2 id="research-problem-title">Research Problem: Loss of Plasticity</h2>
+        <div class="section-content">
+          <p>A neural network may become better at what it has already learned while becoming worse at learning something new. This presents an important challenge when a learning system must continuously adapt to changing data.</p>
+
+          <h3>What is plasticity?</h3>
+          <p>Plasticity is a neural network’s ability to adapt its parameters and learn from new experience. A randomly initialized network can develop new representations during training. Over time, its ability to learn new tasks can decline even while its parameters remain trainable.</p>
+          <p><strong>Loss of plasticity</strong> means learning later tasks less effectively than earlier tasks of similar difficulty under the same training budget.</p>
+
+          <figure class="scientific-figure">
+            <img src="figures/loss_of_plasticity.svg" width="1125" height="432" loading="lazy" decoding="async" alt="Two conceptual plots compare early and late learning within a task and show performance with and without plasticity loss across successive tasks.">
+            <figcaption>Figure 1. Synthetic learning curves illustrate slower adaptation within a task (A) and declining performance across successive tasks (B).</figcaption>
+          </figure>
+
+          <h3 id="plasticity-comparison-title">Loss of plasticity vs. catastrophic forgetting</h3>
+          <p>Catastrophic forgetting is a decline in performance on previously learned tasks. Loss of plasticity is a decline in the ability to learn new tasks. Either can occur independently.</p>
+
+          <h3>Research motivation</h3>
+          <p><a href="https://doi.org/10.1038/s41586-024-07711-7">Dohare et al. (2024)</a> found that standard deep learning methods can lose plasticity during extended continual training.</p>
+          <p class="worked-example"><strong>How can a deep neural network maintain its ability to learn new tasks throughout continual training without restarting the entire network?</strong></p>
+          <p>The authors introduced Continual Backpropagation (CBP), which combines gradient-based updates with the selective renewal of low-utility features.</p>
+        </div>
+      </section>
+
+      <section class="method-section" id="continual-learning" aria-labelledby="continual-learning-title">
+        <h2 id="continual-learning-title">Continual Learning and Permuted MNIST</h2>
+        <div class="section-content">
+          <h3>Continual Learning</h3>
+          <p>In continual learning, a model receives data sequentially and keeps updating as the task changes. It carries its learned parameters from one task to the next.</p>
+
+          <h3>Permuted MNIST</h3>
+          <p>MNIST contains 70,000 grayscale images of handwritten digits from 0 to 9, split into 60,000 training images and 10,000 test images. Each 28 × 28 image has 784 pixel values.</p>
+          <p>In Online Permuted MNIST, each task uses a different random permutation of the 784 pixel positions. The permutation is fixed across all images in a task. It changes the input arrangement while preserving pixel intensities and digit labels.</p>
+          <figure class="scientific-figure">
+            <img src="figures/figure_02_permuted_mnist.svg" width="1080" height="620" loading="lazy" decoding="async" alt="MNIST digits 7 and 5 are shown in their original pixel order and after each of two task-specific permutations.">
+            <figcaption>Figure 2. Two illustrative task permutations applied to MNIST test image 0 (digit 7) and training image 0 (digit 5).</figcaption>
+          </figure>
+
+          <h3>Training and Evaluation Protocol</h3>
+          <p>Each task presents the 60,000 permuted training images once in random order. The model processes one image at a time, predicts its digit, then updates its parameters using the correct label.</p>
+          <p>For online accuracy, each prediction is scored before the model updates on that image, and the percentage correct is reported across all images in the task. Tracking this measure across tasks of similar difficulty helps assess whether the model maintains its ability to learn.</p>
+        </div>
+      </section>
+
+      <section class="method-section" id="standard-backpropagation" aria-labelledby="standard-backpropagation-title">
+        <h2 id="standard-backpropagation-title">Standard Backpropagation (BP)</h2>
+        <div class="section-content">
+          <h3>Neural Network Architecture</h3>
+          <p>For Online Permuted MNIST, Dohare et al. use a fully connected multilayer perceptron (MLP). It takes 784 permuted pixel values, processes them through three hidden layers with rectified linear unit (ReLU) activations, and produces ten logits through a linear output layer, one per digit class.</p>
+
+          <h3>Learning Process</h3>
+          <p>On each training example, the forward pass computes the logits. The highest logit determines the prediction. The cross-entropy loss \(\mathcal{L}\) is the negative log of the softmax probability assigned to the correct class.</p>
+          <p>Backpropagation uses the chain rule to calculate the loss gradients for the weights and biases. Stochastic gradient descent (SGD) uses these gradients to update the parameters.</p>
+          <div class="equation" role="region" aria-label="SGD weight update" tabindex="0">
+            \[
+            w_{\text{new}}
+            =w_{\text{old}}-\alpha\frac{\partial\mathcal{L}}{\partial w}
+            \]
+          </div>
+          <p>Here \(\alpha\) is the learning rate. Biases are updated in the same way. In Online Permuted MNIST, this cycle runs once per training example.</p>
+          <figure class="scientific-figure">
+            <img src="figures/figure_03_standard_backpropagation.svg" width="1080" height="558" loading="lazy" decoding="async" alt="Conceptual diagram of a forward pass, cross-entropy loss, backward gradient calculation, and SGD update for one training example.">
+            <figcaption>Figure 3. Schematic of one online learning step.</figcaption>
+          </figure>
+
+          <h3>Why Standard BP Can Lose Plasticity</h3>
+          <p>Dohare et al. observed more dead ReLU units, growing weight magnitudes, and less diverse hidden representations alongside loss of plasticity. Dead units remain inactive on the inputs they receive and pass zero gradient to their incoming weights. These observations leave the causal contribution of each factor unresolved.</p>
+          <p>Standard BP has no explicit feature renewal mechanism. Continual Backpropagation (CBP) adds selective renewal of low-utility units to help the network keep learning new tasks.</p>
+        </div>
+      </section>
+
+      <section class="method-section" id="continual-backpropagation" aria-labelledby="continual-backpropagation-title">
+        <h2 id="continual-backpropagation-title">Continual Backpropagation (CBP)</h2>
+        <div class="section-content">
+          <h3>The Main Idea Behind CBP</h3>
+          <p>During extended continual training, some hidden units can become inactive or contribute little. Dohare et al. introduced <strong>Continual Backpropagation (CBP)</strong> to maintain plasticity through selective feature renewal. In the online setting, CBP performs the ordinary gradient update on each example, then checks whether any hidden units are due for renewal.</p>
+          <div class="equation" role="region" aria-label="Conceptual relation between BP and CBP" tabindex="0">
+            \[
+            \boxed{\text{CBP}=\text{BP}+\text{Selective Feature Regeneration}}
+            \]
+          </div>
+          <figure class="scientific-figure">
+            <img src="figures/figure_04_bp_vs_cbp.svg" width="1080" height="576" loading="lazy" decoding="async" alt="Two panels compare standard backpropagation and continual backpropagation. Both use gradient updates. The CBP panel shows one selected hidden unit with resampled incoming connections and zeroed outgoing weights.">
+            <figcaption>Figure 4. Schematic comparison of the BP baseline and CBP.</figcaption>
+          </figure>
+
+          <h3>Continuous Feature Regeneration</h3>
+          <p>When a hidden unit is selected, CBP resamples its incoming weights from the original initialization distribution and sets its outgoing weights to zero. Subsequent gradient updates allow the unit to develop a new feature.</p>
+          <p>Renewal occurs at a low rate throughout training, independent of task boundaries. Each unit is renewed in place, so the network size stays fixed.</p>
+
+          <h3>Preserving Useful Features</h3>
+          <p>CBP tracks <strong>utility</strong>, a running estimate of each hidden unit’s contribution to the next layer based on its activation magnitude and the magnitudes of its outgoing weights. It selects low-utility units that have passed a maturity threshold. This protection gives newly initialized or renewed units time to develop before they become eligible for replacement.</p>
+          <p>Zero outgoing weights keep the new feature from contributing immediately. Its influence can grow as those weights are updated. Removing the old feature can still change predictions, so selecting low-utility units is intended to limit the disruption.</p>
+        </div>
+      </section>
+
+      <section class="method-section" id="cbp-steps" aria-labelledby="cbp-steps-title">
+        <h2 id="cbp-steps-title">CBP Algorithm Step by Step</h2>
+        <div class="section-content">
+          <p>After each online SGD update, CBP estimates how much each hidden neuron contributes and checks whether any mature neurons are due for renewal. It introduces fresh features within the existing architecture and needs no signal that a task has changed.</p>
+          <figure class="scientific-figure">
+            <img src="figures/figure_05_cbp_algorithm.svg" width="1080" height="648" loading="lazy" decoding="async" alt="Flowchart of one online CBP update, showing the gradient update followed by per-layer utility, maturity, credit, selection, and renewal checks.">
+            <figcaption>Figure 5. CBP Algorithm Overview.</figcaption>
+          </figure>
+
+          <h3>Step 1 — Standard Gradient-Based Learning</h3>
+          <p>For each example \((x_t,y_t)\), CBP computes the loss gradient by backpropagation and takes the same SGD step as standard BP.</p>
+          <div class="equation" role="region" aria-label="SGD parameter update" tabindex="0">
+            \[
+            \theta_{t+1}=\theta_t-\alpha\nabla_\theta\mathcal{L}_t
+            \]
+          </div>
+          <p>Here \(\theta_t\) denotes the current parameters, \(\alpha\) the learning rate, and \(\mathcal{L}_t\) the loss on that example. The update gives the parameters before any feature renewal.</p>
+
+          <h3>Step 2 — Calculate Hidden-Neuron Contribution</h3>
+          <p>A hidden neuron influences the next layer through both its activation and its outgoing weights. In our implementation, neuron \(i\) in layer \(l\) has instantaneous contribution \(q_{l,i,t}\) on example \(t\).</p>
+          <div class="equation" role="region" aria-label="Instantaneous contribution" tabindex="0">
+            \[
+            q_{l,i,t}
+            =
+            |h_{l,i,t}|
+            \sum_{k=1}^{n_{l+1}}
+            |w_{l,i,k,t}|
+            \]
+          </div>
+          <p>Here \(h_{l,i,t}\) is the activation saved from the forward pass, \(w_{l,i,k,t}\) is the weight to neuron \(k\) after SGD and before renewal, and \(n_{l+1}\) is the size of the next layer.</p>
+          <p>A strong activation can still contribute little if the outgoing weights are small. Taking magnitudes lets connections of either sign count toward the score without cancellation. The score estimates influence on the next layer and does not use the classification loss.</p>
+
+          <h3>Step 3 — Estimate Utility Over Time</h3>
+          <p>A useful feature may contribute little on a single example. CBP therefore tracks utility \(u_{l,i,t}\) with an exponential moving average of contribution.</p>
+          <div class="equation" role="region" aria-label="Running utility update" tabindex="0">
+            \[
+            u_{l,i,t}
+            =
+            \eta u_{l,i,t-1}
+            +
+            (1-\eta)q_{l,i,t}
+            \]
+          </div>
+          <p>Utility starts at zero. With decay \(\eta=0.99\), each update combines 99% of the previous utility \(u_{l,i,t-1}\) with 1% of the current contribution \(q_{l,i,t}\). Sustained changes in contribution gradually raise or lower the estimate.</p>
+          <p>The moving average follows Equation 1 of the paper. For its contribution term, our implementation follows the Methods description and sums the magnitude of each connection's contribution. In the printed equation, the absolute value encloses the product of the activation and the sum of signed weights. <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=8">Dohare et al. (2024), Methods</a>.</p>
+
+          <h3>Step 4 — Update Neuron Age and Determine Maturity</h3>
+          <p>Renewed neurons start with zero utility and zero outgoing weights. CBP gives them time to develop by protecting them from replacement. After each SGD update it increments \(a_{l,i}\), the number of updates since neuron \(i\) in layer \(l\) was initialized or last renewed.</p>
+          <div class="equation" role="region" aria-label="Neuron age update" tabindex="0">
+            \[
+            a_{l,i}\leftarrow a_{l,i}+1
+            \]
+          </div>
+          <p>A neuron is eligible only when its age strictly exceeds the maturity threshold \(m\). At age \(m\), it is still protected regardless of its utility.</p>
+          <div class="equation" role="region" aria-label="Strict maturity condition" tabindex="0">
+            \[
+            a_{l,i}&gt;m
+            \]
+          </div>
+          <p>The set of eligible neurons in layer \(l\) is \(E_l\).</p>
+          <div class="equation" role="region" aria-label="Set of mature neurons eligible for replacement" tabindex="0">
+            \[
+            E_l=\{i:a_{l,i}&gt;m\}
+            \]
+          </div>
+          <figure class="scientific-figure">
+            <img src="figures/figure_06_utility_maturity.svg" width="1080" height="576" loading="lazy" decoding="async" alt="Illustrative curves show that utility follows contribution with a lag. The age diagram shows protection through age 100 and eligibility starting at age 101.">
+            <figcaption>Figure 6. Utility Estimation and Maturity Protection. The curves illustrate a synthetic example.</figcaption>
+          </figure>
+
+          <h3>Step 5 — Accumulate Replacement Credit</h3>
+          <p>Gradual renewal limits disruption to learned features. Each hidden layer starts with zero credit \(c_l\) and adds an amount set by the replacement rate \(\rho\) and the number of eligible neurons \(N_l=|E_l|\).</p>
+          <div class="equation" role="region" aria-label="Accumulation of replacement credit" tabindex="0">
+            \[
+            c_l\leftarrow c_l+\rho N_l
+            \]
+          </div>
+          <p>The increment is usually fractional, so credit accumulates over successive updates. Following Algorithm 1, a layer renews one neuron on an update if an eligible neuron exists and its credit strictly exceeds one.</p>
+          <div class="equation" role="region" aria-label="Strict replacement credit condition" tabindex="0">
+            \[
+            c_l&gt;1
+            \]
+          </div>
+          <p>Renewal consumes one unit of credit.</p>
+          <div class="equation" role="region" aria-label="Deduction of one unit of replacement credit" tabindex="0">
+            \[
+            c_l\leftarrow c_l-1
+            \]
+          </div>
+          <p>Each layer carries its remaining credit to the next update.</p>
+
+          <h3>Step 6 — Select the Lowest-Utility Mature Neuron</h3>
+          <p>When renewal is due, CBP selects the neuron \(r_l\) with the lowest utility among eligible neurons in layer \(l\).</p>
+          <div class="equation" role="region" aria-label="Selection of the minimum-utility eligible neuron" tabindex="0">
+            \[
+            r_l=\underset{i\in E_l}{\arg\min}\;u_{l,i}
+            \]
+          </div>
+          <p>Restricting the minimum to \(E_l\) protects young neurons, even those with the lowest utility in the layer. Choosing a low-utility mature neuron helps limit disruption to learned representations.</p>
+
+          <h3>Step 7 — Regenerate the Selected Neuron</h3>
+          <p>CBP renews the selected neuron \(r=r_l\) in place, keeping the network size fixed.</p>
+
+          <h4>Reinitialize Incoming Weights</h4>
+          <p>For each neuron \(j\) in the preceding layer, CBP resamples the incoming connection from the original initialization distribution \(\mathcal{D}_{l-1}\).</p>
+          <div class="equation" role="region" aria-label="Incoming-weight reinitialization" tabindex="0">
+            \[
+            w_{l-1,j,r}\sim\mathcal{D}_{l-1}
+            \]
+          </div>
+          <p>Our implementation uses Kaiming uniform initialization for ReLU. Resampling lets the neuron respond differently to the same inputs.</p>
+
+          <h4>Reset Outgoing Weights</h4>
+          <p>CBP sets every outgoing weight of the renewed neuron to zero.</p>
+          <div class="equation" role="region" aria-label="Outgoing-weight reset" tabindex="0">
+            \[
+            w_{l,r,k}\leftarrow0,
+            \qquad k=1,\ldots,n_{l+1}
+            \]
+          </div>
+          <p>The new feature initially contributes nothing to the next layer. Removing the previous feature can still change the network's predictions.</p>
+
+          <h4>Reset Utility and Age</h4>
+          <p>CBP clears the previous feature's utility and resets the neuron's age to restore maturity protection.</p>
+          <div class="equation" role="region" aria-label="Utility and age reset" tabindex="0">
+            \[
+            u_{l,r}\leftarrow0,\qquad a_{l,r}\leftarrow0
+            \]
+          </div>
+          <p>Our implementation also sets the renewed neuron's bias to zero. It makes all selections before changing any weights. If two connected neurons renew on the same update, zeroing takes priority for the connection they share.</p>
+          <figure class="scientific-figure">
+            <img src="figures/figure_07_neuron_regeneration.svg" width="1080" height="567" loading="lazy" decoding="async" alt="Before-and-after diagram of one hidden neuron, with resampled incoming weights, zeroed outgoing weights, and age and utility reset to zero.">
+            <figcaption>Figure 7. Hidden-Neuron Regeneration (schematic).</figcaption>
+          </figure>
+
+          <h3>Step 8 — Continue Learning After Replacement</h3>
+          <p>On the next example, the regenerated neuron's outgoing weights can receive gradients even though they start at zero. For the connection from neuron \(r\) to neuron \(k\) in the next layer, the chain rule gives the gradient below.</p>
+          <div class="equation" role="region" aria-label="Gradient of an outgoing weight after regeneration" tabindex="0">
+            \[
+            \frac{\partial\mathcal{L}}
+            {\partial w_{l,r,k}}
+            =
+            h_{l,r}\delta_{l+1,k}
+            \]
+          </div>
+          <p>Here \(h_{l,r}\) is the regenerated neuron's activation and \(\delta_{l+1,k}\) is the loss gradient with respect to neuron \(k\)'s input before activation. If both are nonzero, the outgoing weight changes in the next SGD update.</p>
+          <div class="equation" role="region" aria-label="Next SGD update of an outgoing weight" tabindex="0">
+            \[
+            w_{l,r,k}^{\text{new}}
+            =
+            0-\alpha h_{l,r}\delta_{l+1,k}
+            \]
+          </div>
+          <p>At the first backward pass after renewal, the incoming weights have zero loss gradients because all outgoing weights are zero. Once an outgoing connection becomes nonzero, gradients can reach the incoming weights on later updates. The neuron's age increases and its utility continues to update while maturity protection gives it time to develop.</p>
+        </div>
+      </section>
+
+      <section class="method-section" id="worked-example" aria-labelledby="worked-example-title">
+        <h2 id="worked-example-title">Numerical Worked Example</h2>
+        <div class="section-content">
+          <h3>Initial Setup</h3>
+          <p>The network has one input, three hidden ReLU neurons (A, B, and C), and two outputs for classes 0 and 1. All three examples use \(x=1\) and \(y=0\).</p>
+          <p>The learning rate \(\alpha=0.1\), utility decay \(\eta=0.8\), maturity threshold \(m=3\), and replacement rate \(\rho=0.125\) are illustrative. The main experiments use different settings.</p>
+          <p>Assume the initial state below, with both output biases at zero and layer credit \(c=0.875\).</p>
+          <div class="table-scroll" role="region" aria-label="Initial hidden-neuron parameters and CBP states" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Property</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Incoming weight \(w_i\)</th><td>1.00</td><td>2.00</td><td>1.00</td></tr>
+                <tr><th scope="row">Hidden bias \(b_i\)</th><td>0</td><td>0</td><td>0</td></tr>
+                <tr><th scope="row">Outgoing weight \(v_{i,0}\)</th><td>0.50</td><td>0.10</td><td>−0.70</td></tr>
+                <tr><th scope="row">Outgoing weight \(v_{i,1}\)</th><td>−0.50</td><td>−0.10</td><td>0.70</td></tr>
+                <tr><th scope="row">Previous utility \(u_i\)</th><td>1.50</td><td>0.30</td><td>0.05</td></tr>
+                <tr><th scope="row">Previous age \(a_i\)</th><td>8</td><td>6</td><td>2</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Standard Gradient-Based Learning</h3>
+          <p>The forward pass gives \(h=(1,2,1)\). The class 0 logit is \(z_0=0.50+2(0.10)-0.70=0\), and \(z_1=0\) by symmetry. Softmax gives \(p=(0.5,0.5)\), cross-entropy \(-\log(0.5)\approx0.6931\), and logit gradients \((\delta_0,\delta_1)=(-0.5,0.5)\).</p>
+          <p>Using the pre-update parameters for all gradients, SGD updates B's weight to output 0 as follows.</p>
+          <div class="equation" role="region" aria-label="Example SGD update of B's outgoing weight" tabindex="0">
+            \[
+            \begin{aligned}
+            \frac{\partial\mathcal{L}}{\partial v_{B,0}} &amp;=h_B\delta_0=2(-0.5)=-1,\\
+            v'_{B,0} &amp;=0.10-0.1(-1)=0.20.
+            \end{aligned}
+            \]
+          </div>
+          <p>After the full SGD update, the output biases are \(d_0=0.05\) and \(d_1=-0.05\), and the hidden-neuron parameters are as shown below.</p>
+          <div class="table-scroll" role="region" aria-label="Hidden-neuron parameters after SGD" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Parameter after SGD</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Incoming weight</th><td>1.05</td><td>2.01</td><td>0.93</td></tr>
+                <tr><th scope="row">Hidden bias</th><td>0.05</td><td>0.01</td><td>−0.07</td></tr>
+                <tr><th scope="row">Weight to output 0</th><td>0.55</td><td>0.20</td><td>−0.65</td></tr>
+                <tr><th scope="row">Weight to output 1</th><td>−0.55</td><td>−0.20</td><td>0.65</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Feature Assessment</h3>
+          <p>CBP uses the saved activations from the forward pass and the outgoing weights after SGD. The calculation below shows B's contribution, running utility, and updated age.</p>
+          <div class="equation" role="region" aria-label="Contribution, utility, and updated age for B" tabindex="0">
+            \[
+            \begin{aligned}
+            q_B &amp;=|2|\bigl(|0.20|+|{-0.20}|\bigr)=0.80,\\
+            u_B &amp;=0.8(0.30)+0.2(0.80)=0.40,\\
+            a_B &amp;=6+1=7.
+            \end{aligned}
+            \]
+          </div>
+          <p>After incrementing each age, only neurons with \(a_i&gt;3\) are eligible for replacement.</p>
+          <div class="table-scroll" role="region" aria-label="Feature assessment after the first SGD update" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Unit</th><th scope="col" aria-label="Contribution">\(q_i\)</th><th scope="col">Utility</th><th scope="col">Age</th><th scope="col">Eligible?</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">A</th><td>1.10</td><td>1.42</td><td>9</td><td>Yes</td></tr>
+                <tr><th scope="row">B</th><td>0.80</td><td>0.40</td><td>7</td><td>Yes</td></tr>
+                <tr><th scope="row">C</th><td>1.30</td><td>0.30</td><td>3</td><td>No</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Selection and Regeneration</h3>
+          <p>Two neurons are eligible, so credit rises to \(0.875+0.125(2)=1.125\). This satisfies the replacement condition \(c&gt;1\). B has the lowest utility among eligible neurons (0.40 versus A's 1.42). C's utility is lower at 0.30, but its age equals the maturity threshold, so it is still protected.</p>
+          <p>Renewing B spends one unit of credit, leaving \(c=0.125\). We use \(0.50\) as the new incoming weight sampled from the initialization distribution. Renewal zeros B's outgoing weights, utility, and age. Our implementation also zeros its own bias. A, C, and the output biases keep their post-SGD values.</p>
+          <div class="table-scroll" role="region" aria-label="Neuron B before and after regeneration" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Property of neuron B</th><th scope="col">Before</th><th scope="col">After</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Incoming weight</th><td>2.01</td><td>0.50</td></tr>
+                <tr><th scope="row">Hidden bias</th><td>0.01</td><td>0</td></tr>
+                <tr><th scope="row">Weight to output 0</th><td>0.20</td><td>0</td></tr>
+                <tr><th scope="row">Weight to output 1</th><td>−0.20</td><td>0</td></tr>
+                <tr><th scope="row">Utility</th><td>0.40</td><td>0</td></tr>
+                <tr><th scope="row">Age</th><td>7</td><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="scientific-figure">
+            <img src="figures/figure_08_cbp_worked_example.svg" width="1248" height="816" loading="lazy" decoding="async" alt="The numerical CBP example shows the assessment of three hidden neurons, the selection and renewal of neuron B, and the changes to its weights, utility, and age over two later updates.">
+            <figcaption>Figure 8. Illustrative CBP worked example.</figcaption>
+          </figure>
+
+          <h3>Learning After Regeneration</h3>
+          <p><strong>First update.</strong> Only A, C, and the output biases contribute to the logits \((0.096,-0.096)\). Softmax gives \(p_1\approx0.452147\), so \(\delta_0=p_0-1\approx-0.452147\). B activates at \(h_B=0.50\), allowing its zero outgoing weights to receive gradients.</p>
+          <div class="equation" role="region" aria-label="B's outgoing gradient and weight update on the first example after regeneration" tabindex="0">
+            \[
+            \begin{aligned}
+            \frac{\partial\mathcal{L}}{\partial v_{B,0}}
+              &amp;=h_B\delta_0\approx0.50(-0.452147)\\
+              &amp;\approx-0.226073,\\
+            v'_{B,0} &amp;\approx0-0.1(-0.226073)\approx0.022607.
+            \end{aligned}
+            \]
+          </div>
+          <p>B's incoming gradient is zero on this pass because both outgoing weights were zero when the gradients were computed. After SGD, CBP uses the new outgoing weights to update B's utility to \(0.2(0.50)(2\times0.022607)\approx0.004521\).</p>
+          <p><strong>Second update.</strong> With the full network updated, the next example gives \(p_1\approx0.322057\). B's outgoing weights are now nonzero, so the logit gradients \(\delta_0=-p_1\) and \(\delta_1=p_1\) give a nonzero gradient for B's incoming weight.</p>
+          <div class="equation" role="region" aria-label="B's incoming gradient and weight update on the second example after regeneration" tabindex="0">
+            \[
+            \begin{aligned}
+            \frac{\partial\mathcal{L}}{\partial w_B}
+              &amp;=x(v_{B,0}\delta_0+v_{B,1}\delta_1)\\
+              &amp;\approx-2(1)(0.022607)(0.322057)\\
+              &amp;\approx-0.014562,\\
+            w'_B &amp;\approx0.50-0.1(-0.014562)\\
+              &amp;\approx0.501456.
+            \end{aligned}
+            \]
+          </div>
+          <p>Because \(x=1\), B's bias has the same gradient as its incoming weight and increases from zero to about \(0.001456\). A and C are eligible on both later updates, adding 0.25 credit each time. B stays protected, and the credit remains too low for another renewal.</p>
+          <div class="table-scroll" role="region" aria-label="Neuron B across the two subsequent learning steps" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Property of neuron B</th><th scope="col">After one learning step</th><th scope="col">After two learning steps</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Incoming weight</th><td>0.500000</td><td>0.501456</td></tr>
+                <tr><th scope="row">Hidden bias</th><td>0</td><td>0.001456</td></tr>
+                <tr><th scope="row">Weight to output 0</th><td>0.022607</td><td>0.038710</td></tr>
+                <tr><th scope="row">Weight to output 1</th><td>−0.022607</td><td>−0.038710</td></tr>
+                <tr><th scope="row">Utility</th><td>0.004521</td><td>0.011359</td></tr>
+                <tr><th scope="row">Age</th><td>1</td><td>2</td></tr>
+                <tr><th scope="row">Layer replacement credit</th><td>0.375</td><td>0.625</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>In this example, ordinary SGD restores B's outgoing influence one update before its incoming weight changes. The network keeps the same architecture throughout.</p>
+        </div>
+      </section>
+
+      <section class="method-section" id="why-cbp-works" aria-labelledby="why-cbp-works-title">
+        <h2 id="why-cbp-works-title">Why CBP Works</h2>
+        <div class="section-content">
+          <h3>Maintaining Plasticity</h3>
+          <p>During prolonged training, some hidden neurons may become inactive or redundant, leaving fewer distinct features available as tasks change. Dohare et al. observed more dead neurons, larger weights, and less diverse representations alongside loss of plasticity. These observations motivate efforts to keep the network's features diverse throughout training.</p>
+          <p>Continual Backpropagation (CBP) introduces candidate features while ordinary gradient updates refine existing ones. A randomly initialized feature may have little immediate value, but it gives later updates a fresh starting point for developing a useful representation.</p>
+
+          <h3>Balancing Preservation and Renewal</h3>
+          <p>CBP renews a small fraction of mature neurons with low estimated utility. Choosing units that have contributed relatively little to the next layer is intended to limit disruption to learned representations. Each replacement is a local change within the same architecture, and the other neurons continue learning.</p>
+          <p>Resampling incoming weights lets a renewed neuron respond differently to its inputs. Zero outgoing weights keep the new feature from immediately affecting the next layer. Removing the old feature can still change predictions.</p>
+          <p>The renewed neuron starts with zero utility. Maturity protection gives its outgoing weights time to develop through gradient updates and its utility time to reflect its contribution before it becomes eligible for replacement again. This gives the new feature a chance to become useful.</p>
+
+          <h3>Scientific Interpretation and Limitations</h3>
+          <ul>
+            <li><strong>Utility is an estimate.</strong> It measures recent contribution to the next layer. A feature that scores low can still matter to the network as a whole or to earlier tasks.</li>
+            <li><strong>The replacement rate involves a trade-off.</strong> Too much renewal can disrupt useful representations. Too little may leave insufficient feature diversity.</li>
+            <li><strong>The evidence comes from finite experiments.</strong> These experiments support CBP as a way to preserve plasticity in the settings studied. They cannot establish that it will work indefinitely or under every learning condition.</li>
+            <li><strong>Catastrophic forgetting remains possible.</strong> CBP is designed to sustain the ability to learn new information. Performance on earlier tasks can still decline.</li>
+          </ul>
+        </div>
+      </section>
+      </section>
+
+      <section class="method-section" id="implementation" aria-labelledby="implementation-title">
+        <h2 id="implementation-title">Implementation</h2>
+        <div class="section-content">
+          <p>BP and CBP share a PyTorch MLP, paired data streams, and online SGD. CBP adds post-SGD utility updates and renewal. We reduced model width, task count, and run count to fit the CPU budget while retaining a full MNIST pass per task. <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=20">Published comparison</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/repro/configs/seed1-cbp.json#L2-L24">Run configuration</a></p>
+
+          <h3>Algorithm-to-Code Mapping</h3>
+          <div class="table-scroll" role="region" aria-label="Algorithm-to-Code Mapping" tabindex="0">
+            <table>
+              <colgroup>
+                <col class="implementation-label-column">
+                <col>
+                <col class="implementation-source-column">
+              </colgroup>
+              <thead>
+                <tr><th scope="col">Component</th><th scope="col">Implementation</th><th scope="col">Repository lines</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Shared classifier</th>
+                  <td><code>OnlineMLP</code> builds three ReLU hidden layers and a linear head. <code>build_model()</code> seeds initialization.</td>
+                  <td class="implementation-source-links"><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/model.py#L18-L50">model.py L18–50</a><br><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/model.py#L70-L77">L70–77</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Standard BP</th>
+                  <td><code>BPMethod.step()</code> scores the pre-update prediction and applies SGD with cross-entropy.</td>
+                  <td class="implementation-source-links"><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/baseline.py#L28-L40">baseline.py L28–40</a><br><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/baseline.py#L45-L65">L45–65</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">CBP contribution and utility</th>
+                  <td><code>forward_with_hidden()</code> returns detached ReLU activations. <code>CBP.step()</code> updates utility after SGD.</td>
+                  <td class="implementation-source-links"><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/model.py#L60-L67">model.py L60–67</a><br><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/cbp.py#L54-L74">cbp.py L54–74</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">CBP selection and renewal</th>
+                  <td><code>CBP._update_and_renew()</code> updates ages and credit, then selects and resets units.</td>
+                  <td class="implementation-source-links"><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/cbp.py#L75-L99">cbp.py L75–99</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Online Permuted MNIST</th>
+                  <td><code>load_mnist()</code> loads the training split. <code>PermutedMNISTStream._make_spec()</code> sets pixel and sample orders. <code>next_example()</code> returns a permuted image and its label.</td>
+                  <td class="implementation-source-links"><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/data.py#L82-L104">data.py L82–104</a><br><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/data.py#L180-L218">L180–218</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Continual training and scoring</th>
+                  <td><code>Experiment.__init__()</code> builds the learner and stream once. <code>run()</code> aggregates pre-update scores by window and task.</td>
+                  <td class="implementation-source-links"><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/runner.py#L89-L105">runner.py L89–105</a><br><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/runner.py#L183-L236">L183–236</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Configuration and resume</th>
+                  <td><code>train.main()</code> starts or resumes runs. <code>Experiment.snapshot()</code> and <code>_restore()</code> preserve training state.</td>
+                  <td class="implementation-source-links"><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/train.py#L13-L50">train.py L13–50</a><br><a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/runner.py#L127-L181">runner.py L127–181</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Experimental Hyperparameters</h3>
+          <p>The target is <strong>Extended Data Figure 4a, left</strong>. Figure 3b is a separate 150-task width study of BP. The comparison distinguishes published settings from evidence in the released code and the lead author’s thesis. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11338828/">Published Methods</a> · <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=19">Extended Data Figure 3</a> · <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=20">Extended Data Figure 4</a></p>
+          <div class="table-scroll" role="region" aria-label="Experimental Hyperparameters" tabindex="0">
+            <table>
+              <colgroup>
+                <col class="implementation-label-column">
+                <col>
+                <col>
+              </colgroup>
+              <thead>
+                <tr><th scope="col">Setting</th><th scope="col">Our main BP–CBP study</th><th scope="col">Published target and reference evidence</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Data and preprocessing</th>
+                  <td>60,000 MNIST training images. Flatten to 784 values, divide by 255, and keep labels unchanged.</td>
+                  <td>Same training split and scaling. Released loader uses <code>ToTensor()</code> and flattens images. <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/permuted_mnist/load_mnist.py#L7-L31">Reference loader</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Task and update schedule</th>
+                  <td><strong>150 tasks</strong>. Fixed pixel map and one shuffled pass per task. Batch size <strong>1</strong>. <strong>9 million updates per run</strong>.</td>
+                  <td><strong>800 tasks</strong>. Fixed map and one shuffled pass of 60,000 examples per task. Batch size 1, no task-switch signal. <strong>48 million updates per run</strong> (calculated).</td>
+                </tr>
+                <tr>
+                  <th scope="row">Network</th>
+                  <td><strong>784 → 100 → 100 → 100 → 10</strong>. ReLU hidden layers, linear output.</td>
+                  <td>Three <strong>2,000-unit</strong> ReLU hidden layers, linear output. <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/permuted_mnist/cfg/cbp.json#L11-L15">Reference architecture and width</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Initialization</th>
+                  <td>Kaiming uniform, with ReLU gain in hidden layers and linear gain at output. Zero biases.</td>
+                  <td>Kaiming in Methods. Released model uses Kaiming uniform and zero biases. <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/nets/deep_ffnn.py#L13-L28">Reference initialization</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Loss and optimizer</th>
+                  <td>Cross-entropy on logits. SGD with fixed step size <strong>0.003</strong>, momentum <strong>0</strong>, and weight decay <strong>0</strong>.</td>
+                  <td>Cross-entropy and SGD at <strong>0.003</strong>. Released CBP defaults to zero momentum and weight decay. <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/algos/cbp.py#L26-L37">Reference optimizer</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">CBP utility</th>
+                  <td>Equation 1 contribution, uncorrected exponential moving average, decay <strong>0.99</strong>.</td>
+                  <td>Equation 1 contribution, decay <strong>0.99</strong>. Released config selects <code>adaptable_contribution</code>. Historical curve utility unconfirmed. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11338828/">Published equation</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/permuted_mnist/cfg/cbp.json#L16-L21">Released configuration</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">CBP maturity and renewal rate</th>
+                  <td>Age strictly above <strong>100</strong> updates. Rate <strong>10⁻⁶</strong> per eligible unit per update, accumulated by layer.</td>
+                  <td>Selected rate <strong>10⁻⁶</strong>. Figure 4b also tests <strong>10⁻⁵</strong> and <strong>10⁻⁴</strong>. Thesis specifies maturity <strong>100</strong>. <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=20">Rate comparison</a> · <a href="https://shibhansh.github.io/data/Dohare_Shibhansh_202601_PhD.pdf#page=82">Thesis §6.3</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Replicates and spread</th>
+                  <td><strong>3 paired seeds</strong>, 6 trajectories. Mean and sample standard deviation.</td>
+                  <td><strong>30 runs</strong>, mean ± one standard error. Released sweep lists 10 runs. Historical seeds and pairing unconfirmed. <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=20">Figure caption</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/permuted_mnist/cfg/cbp.json#L4-L21">Released sweep</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Evaluation and logging</th>
+                  <td>Pre-update accuracy and cross-entropy. Log every <strong>1,000 updates</strong> and at task end. Checkpoint every <strong>60,000 updates</strong> and at training end.</td>
+                  <td>Online accuracy over 60,000 predictions per task. Released driver saves per-example accuracy and diagnostics. <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/permuted_mnist/online_expr.py#L152-L190">Reference driver</a></td>
+                </tr>
+                <tr>
+                  <th scope="row">Execution environment</th>
+                  <td>Windows CPU, one PyTorch thread per worker, deterministic algorithms. Python <strong>3.12.10</strong>, PyTorch <strong>2.9.1+cpu</strong>, torchvision <strong>0.24.1+cpu</strong>, NumPy <strong>2.5.4</strong>.</td>
+                  <td>Released config requests a GPU. Hardware and software versions for the published curve are unconfirmed. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/README.md#environment-and-quick-checks">Project environment</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/permuted_mnist/online_expr.py#L47-L52">Reference GPU selection</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Seed bundles follow the order <strong>initialization, pixel mapping, sample order, CBP renewal</strong>. They are <code>(1101, 2201, 3301, 4401)</code>, <code>(1102, 2202, 3302, 4402)</code>, and <code>(1103, 2203, 3303, 4403)</code>. BP does not use the renewal generator. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/tree/b76c9f73e09491b985a2f842e3a811ab6f8aab26/repro/configs">Six run configurations</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/runner.py#L89-L105">Generator and method construction</a></p>
+
+          <h3>Implementation Details and Decisions</h3>
+          <ol>
+            <li><p><strong>Paired random streams.</strong> Each BP–CBP pair shares initial weights, pixel maps, and example order. SHA-256 derives separate per-task seeds for pixels and examples. Renewal uses its own generator. The released driver composes each pixel permutation with the previous one and shuffles images and labels together. We index the original images directly, preserving the task distribution under independent uniform permutations and allowing task reconstruction without replay. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/data.py#L32-L35">Seed derivation</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/data.py#L180-L218">Our stream</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/permuted_mnist/online_expr.py#L128-L139">Authors’ shuffling</a></p></li>
+            <li><p><strong>Timing of predictions and utility.</strong> Both methods score logits before SGD. CBP uses the saved forward activations and post-SGD weights before renewal. The released learner uses the same timing. At task boundaries, metric counters reset while the model and CBP state carry forward. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/baseline.py#L45-L65">Prediction timing</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/cbp.py#L54-L76">CBP timing</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/runner.py#L194-L236">Task counters</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/algos/cbp.py#L61-L83">Authors’ learner</a></p></li>
+            <li><p><strong>Choice of utility.</strong> Our Equation 1 utility multiplies activation magnitude by the <strong>sum</strong> of absolute outgoing weights and ranks the uncorrected moving average. The released <code>adaptable_contribution</code> centers activations using a running mean, uses the <strong>mean</strong> absolute outgoing weight, divides by mean absolute incoming weight, and applies age correction before ranking. Its <code>contribution</code> option also uses the outgoing mean and age correction. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/cbp.py#L66-L76">Our utility</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/algos/gnt.py#L79-L117">Authors’ utility and correction</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/algos/gnt.py#L166-L168">Authors’ ranking</a></p></li>
+            <li><p><strong>Eligibility and fractional credit.</strong> After incrementing age, we apply Algorithm 1’s minimum-utility rule only to eligible units. A layer renews at most one unit per update when the eligible set is nonempty and credit <strong>strictly exceeds one</strong>. It spends one unit of credit and carries the remainder forward. The released code floors accumulated credit, allowing renewal at exactly one and multiple selections when credit permits. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/cbp.py#L75-L86">Our eligibility and credit</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/algos/gnt.py#L129-L168">Authors’ budget and selection</a></p></li>
+            <li><p><strong>Biases and renewal order.</strong> Algorithm 1 leaves biases implicit. Both implementations zero the renewed unit’s own bias and select across layers before changing weights. We resample all selected incoming rows before zeroing outgoing columns, so zeroing takes precedence on shared connections. The release completes resets in layer order. It clears selected activation means during selection, making the next-layer bias adjustment zero for finite weights on that path. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/cbp.py#L78-L99">Our renewal order</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/algos/gnt.py#L166-L204">Authors’ selection and resets</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/algos/gnt.py#L227-L237">Authors’ call order</a></p></li>
+            <li><p><strong>Optimizer and checkpoint state.</strong> Plain SGD has no momentum buffers to reset. Checkpoints preserve model, optimizer, stream cursor, metrics, and RNG state. CBP also stores ages, utilities, credit, and its renewal generator. The submission runner checks the saved configuration, dataset fingerprint, and software versions when resuming. The released driver saves diagnostic arrays periodically. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/baseline.py#L36-L40">SGD configuration</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/cbp.py#L101-L141">CBP state</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/data.py#L226-L261">Stream checks</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/runner.py#L127-L181">Runner checkpoint</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/permuted_mnist/online_expr.py#L168-L190">Authors’ diagnostic saves</a></p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="method-section" id="results" aria-labelledby="results-title">
+        <h2 id="results-title">Results</h2>
+        <div class="section-content">
+          <h3>Experimental Overview</h3>
+          <p>We compared standard backpropagation (BP) and Continual Backpropagation (CBP) on Online Permuted MNIST using three paired seeds, for six runs in total. Both methods used a multilayer perceptron with three 100-unit ReLU hidden layers. Within each seed, BP and CBP shared the same initial parameters, pixel permutations, and example order.</p>
+          <p>Each run covered 150 tasks and 9 million SGD updates, for a total of 54 million SGD updates across the six runs. Each task used a single pass through all 60,000 MNIST training images under one pixel permutation. We scored each prediction immediately before updating on that image. Task accuracy is the percentage of correct predictions over that pass and measures performance while adapting to the current task.</p>
+
+          <h3>Main Reproduction Results</h3>
+          <figure class="scientific-figure">
+            <img src="figures/accuracy_across_seeds.svg" width="740" height="410" loading="lazy" decoding="async" alt="BP and CBP online accuracy over 150 tasks. BP declines throughout training, while CBP stays near 92% after the early tasks. Shaded bands show variation across three paired seeds.">
+            <figcaption>Figure 9. Pre-update online accuracy across 150 Permuted MNIST tasks. Lines show the unsmoothed mean across three paired seeds. Shading shows ±1 sample standard deviation at each task.</figcaption>
+          </figure>
+          <p>Both methods averaged about 92.8% over the first ten tasks. BP accuracy then declined, while CBP stayed near 92% after the early tasks. BP also showed greater variation across seeds late in training. CBP declined less in every seed pair, with a final-ten-task advantage ranging from 4.77 to 5.37 percentage points. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/results/README.md">Individual seed plots</a></p>
+
+          <h3>Quantitative Results</h3>
+          <div class="table-scroll" role="region" aria-label="Quantitative Results" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Metric</th><th scope="col">BP</th><th scope="col">CBP</th><th scope="col">Paired CBP − BP</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Early accuracy, tasks 1–10</th><td>92.77 ± 0.07%</td><td>92.82 ± 0.06%</td><td>+0.05 ± 0.02 pp</td></tr>
+                <tr><th scope="row">Late accuracy, tasks 141–150</th><td>87.38 ± 0.34%</td><td>92.36 ± 0.07%</td><td>+4.98 ± 0.33 pp</td></tr>
+                <tr><th scope="row">Overall accuracy, tasks 1–150</th><td>89.35 ± 0.05%</td><td>92.40 ± 0.02%</td><td>+3.05 ± 0.04 pp</td></tr>
+                <tr><th scope="row">Early-to-late change, late minus early</th><td>−5.39 ± 0.37 pp</td><td>−0.46 ± 0.13 pp</td><td>+4.93 ± 0.35 pp</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Values are mean ± sample standard deviation across three seeds. We first averaged over the specified tasks within each run, then calculated each paired difference within its seed. In the last row, a positive paired difference means CBP declined less. The spread describes the three observed seed pairs. <strong>pp</strong> denotes percentage points. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/results/tables/summary_by_seed.csv">Per-seed values</a></p>
+
+          <h3>Comparison with the Original Paper</h3>
+          <p>In the left panel of Extended Data Figure 4a, Dohare et al. reported declining online accuracy for BP and roughly stable accuracy for CBP. Our narrower, shorter experiment reproduced that qualitative pattern. The table compares each study at the end of its own training horizon. <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=20">Dohare et al. (2024), Extended Data Figure 4a</a></p>
+          <div class="table-scroll" role="region" aria-label="Comparison with the Original Paper" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col" aria-label="Comparison measure"></th><th scope="col">Published experiment</th><th scope="col">Scaled reproduction</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Tasks and hidden-layer width</th><td>800 tasks, 2,000 units per layer</td><td>150 tasks, 100 units per layer</td></tr>
+                <tr><th scope="row">Repetitions and figure bands</th><td>30 independent runs, ±1 standard error</td><td>3 paired seeds, ±1 sample SD</td></tr>
+                <tr><th scope="row">BP final-task accuracy</th><td>About 94% near task 800</td><td>87.09 ± 0.46% at task 150</td></tr>
+                <tr><th scope="row">CBP final-task accuracy</th><td>About 95% near task 800</td><td>92.51 ± 0.18% at task 150</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The published accuracies are rounded readings from the plotted curves. The project values are exact task-level summaries rounded to two decimals. Both experiments used 60,000 examples per task and one update per example. Differences in model width, training horizon, and implementation limit direct numerical comparisons. The result supports CBP’s smaller decline under our tested settings through task 150. Longer training and the paper’s other baselines remain outside this comparison. <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=10">Published Methods</a> · <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=20">Published comparison plot</a></p>
+        </div>
+      </section>
+
+      <section class="method-section" id="extension" aria-labelledby="extension-title">
+        <h2 id="extension-title">Extension</h2>
+        <div class="section-content">
+          <h3>Research Question and Hypothesis</h3>
+          <p><strong>Do networks trained with Continual Backpropagation (CBP) retain an advantage on a new task after neuron renewal stops?</strong> Dohare et al. compared methods as they continued to train and used the first Online Permuted MNIST task as a reference for full reinitialization. We instead compared saved BP and CBP checkpoints with a fresh initialization on the <strong>same unseen tasks</strong>, using ordinary SGD in all three conditions. We expected the CBP-trained checkpoints to achieve higher held-out accuracy across the adaptation budget than the BP-trained checkpoints. <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=15">Dohare et al. (2024), Methods</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/extensions/checkpoint_adaptation/PROTOCOL.md">Experimental protocol</a></p>
+
+          <h3>Experimental Design</h3>
+          <p>For each of the three paired seeds, we compared three starting points:</p>
+          <ul>
+            <li><strong>BP history</strong> — model parameters from the final BP checkpoint after 150 tasks.</li>
+            <li><strong>CBP history</strong> — model parameters from the final CBP checkpoint after 150 tasks.</li>
+            <li><strong>Fresh</strong> — the original untrained model initialization reconstructed from the same seed.</li>
+          </ul>
+          <p>Each seed supplied three unseen pixel permutations, for <strong>27 adaptation branches</strong> and a total of <strong>540,000 SGD updates</strong>. Within each permutation, all three starts received the same 20,000 MNIST training examples in the same order. Every branch used a newly initialized SGD optimizer with batch size one, a learning rate of 0.003, zero momentum, and zero weight decay. Neuron renewal was disabled throughout adaptation. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/extensions/checkpoint_adaptation/run_probe.py">Adaptation runner</a></p>
+          <p>We measured accuracy and cross-entropy on the separate 10,000-image MNIST test split at 0, 1,000, 5,000, 10,000, and 20,000 updates. The primary metric was <strong>normalized accuracy AUC</strong>, calculated by trapezoidal integration over those five checkpoints and divided by 20,000 updates. It is expressed on the same percentage scale as accuracy. We calculated paired differences within each permutation, averaged over the three permutations within each seed, and then summarized the three seed values.</p>
+
+          <h3>Extension Results</h3>
+          <figure class="scientific-figure">
+            <img src="figures/adaptation_across_seeds.svg" width="920" height="435" loading="lazy" decoding="async" alt="Held-out accuracy and cross-entropy under common SGD. CBP history and Fresh improve more rapidly than BP history and finish at similar levels.">
+            <figcaption>Figure 10. Held-out accuracy and cross-entropy during adaptation. Markers show the five evaluation checkpoints. Shading represents ±1 sample standard deviation across the three seed means.</figcaption>
+          </figure>
+          <div class="table-scroll" role="region" aria-label="Extension Results" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Held-out metric</th><th scope="col">BP history</th><th scope="col">CBP history</th><th scope="col">Fresh</th><th scope="col">Paired CBP − BP</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Normalized accuracy AUC</th><td>79.61 ± 1.30%</td><td>87.16 ± 0.29%</td><td>86.74 ± 0.30%</td><td><strong>+7.55 ± 1.11 pp</strong></td></tr>
+                <tr><th scope="row">Starting accuracy</th><td>10.33 ± 1.28%</td><td>10.09 ± 1.80%</td><td>9.28 ± 0.50%</td><td>−0.24 ± 1.80 pp</td></tr>
+                <tr><th scope="row">Accuracy after 1,000 updates</th><td>55.79 ± 4.94%</td><td>75.50 ± 1.29%</td><td>74.91 ± 1.46%</td><td>+19.71 ± 4.10 pp</td></tr>
+                <tr><th scope="row">Final accuracy after 20,000 updates</th><td>88.86 ± 0.54%</td><td>93.12 ± 0.06%</td><td>93.04 ± 0.54%</td><td><strong>+4.26 ± 0.52 pp</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Values are mean ± sample standard deviation across the three seeds. <strong>pp</strong> denotes percentage points. CBP history led BP history on AUC in all three seed pairs, with advantages from 6.27 to 8.21 pp. The accuracy gap appeared by the first evaluation after training began and narrowed as BP history improved. CBP history also had lower cross-entropy than BP history at each evaluation after updates began. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/extensions/checkpoint_adaptation/results/tables/by_seed.csv">Per-seed results</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/extensions/checkpoint_adaptation/results/tables/learning_curve.csv">Learning-curve values</a></p>
+
+          <h3>Interpretation and Limitations</h3>
+          <p>The results support the hypothesis that <strong>the parameters learned with CBP remained more adaptable than those learned with BP over the tested budget</strong>. Both histories used the same optimizer and data during adaptation, so the observed advantage carried over through the starting parameters after renewal stopped.</p>
+          <p>CBP history tracked the Fresh reference closely. Its paired advantage over Fresh was <strong>0.42 ± 0.07 pp</strong> in AUC and <strong>0.08 ± 0.50 pp</strong> in final accuracy. These differences describe the observed runs and leave statistical equivalence unresolved. The study used three independent seed pairs, with repeated probes within each pair. Its conclusions apply to the tested permutations, optimizer, and 20,000-update budget. The experiment leaves open which properties of the checkpoints explain the advantage, how long it persists without renewal, and how well either method retains earlier tasks. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/extensions/checkpoint_adaptation/results/tables/across_seeds.csv">Across-seed statistics</a></p>
+        </div>
+      </section>
+
+      <section class="method-section" id="discussion" aria-labelledby="discussion-title">
+        <h2 id="discussion-title">Discussion</h2>
+        <div class="section-content">
+          <h3>Reproduction Findings</h3>
+          <p>Standard backpropagation (BP) became less effective at learning successive Permuted MNIST tasks. Continual Backpropagation (CBP) started at similar accuracy and declined much less in all three paired seeds. This reproduces the direction of the BP–CBP comparison in Extended Data Figure 4a through task 150. The studies differed in absolute accuracy and the size of the decline, so the agreement is qualitative. <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=20">Published comparison</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/results/README.md">Project results</a></p>
+
+          <h3>Differences and Limitations</h3>
+          <p>We used 100 units per hidden layer and 150 tasks, compared with 2,000 units and 800 tasks in the paper. The authors’ separate width sweep found a stronger BP decline in narrower networks, making width a plausible contributor to the larger decline we observed. Width and task horizon changed together, so their individual effects remain unresolved. The shorter sequence limits conclusions about persistence, and three paired seeds give a limited estimate of between-run variability. <a href="https://www.nature.com/articles/s41586-024-07711-7.pdf#page=19">Published width sweep</a></p>
+          <p>Our CBP uses the contribution utility described in the paper’s Methods. The authors’ released configuration selects <code>adaptable_contribution</code>, and the exact utility behind the published curve remains unverified. Differences in replacement credit and reset order during simultaneous renewals in adjacent layers can affect which units renew and their resulting weights. Their effects on accuracy remain unresolved. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/src/p13/cbp.py#L66-L99">Project utility and renewal code</a> · <a href="https://github.com/shibhansh/loss-of-plasticity/blob/a6b79580d85f3025bdb601566d3627c5f489f13b/lop/permuted_mnist/cfg/cbp.json#L16-L21">Authors’ released configuration</a></p>
+
+          <h3>Practical Challenges and Computational Cost</h3>
+          <p>Checkpoint recovery across neuron renewals required saving utility history, ages, replacement credit, and the renewal random state alongside the model and data-stream position. In a same-device recovery test, resumed training matched continuous training. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/tests/test_cbp.py#L131-L161">Checkpoint recovery test</a></p>
+          <p>We chose the laptop CPU after a 62,000-update benchmark found about six times the throughput of the tested Kaggle T4. The CPU sustained 2,401 BP and 1,824 CBP updates/s, compared with the T4’s 384 BP and 304 CBP updates/s. GPU launch and synchronization overhead are plausible contributors with batch size one. The comparison covered complete setups, leaving individual overheads unresolved. After observing a slowdown during migration to efficiency cores, we pinned BP and CBP to separate physical performance cores and monitored temperatures throughout training.</p>
+          <p>The three paired CPU sessions took <strong>4 h 54 min of elapsed wall-clock time</strong>. The six workers’ durations summed to <strong>8 h 37 min</strong>, counting concurrent time once per worker. The CPU extension took <strong>3 min 53 s</strong>, including about <strong>3 min 42 s</strong> of SGD updates. Three preliminary Kaggle validation and benchmark jobs used about <strong>0.25 GPU-hours of quota</strong>. Whole-system electricity use was unmeasured. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/repro/README.md#retrain-separately">Main run and retraining notes</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/extensions/checkpoint_adaptation/README.md#checks-and-measured-runtime">Extension runtime</a></p>
+
+          <h3>Overall Scientific Interpretation</h3>
+          <p>CBP reduced the decline in online accuracy. Under common SGD with renewal disabled, its checkpoints adapted better to unseen permutations than BP checkpoints. This supports a carryover benefit over the tested budget. Which properties of the checkpoints explain the advantage, how long it lasts, and how well either method retains earlier tasks remain open. The similar final accuracies of CBP history and Fresh leave statistical equivalence unresolved. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/extensions/checkpoint_adaptation/README.md#results">Extension results</a></p>
+        </div>
+      </section>
+
+      <section class="method-section" id="reproduce" aria-labelledby="reproduce-title">
+        <h2 id="reproduce-title">Reproduce It Yourself</h2>
+        <div class="section-content">
+          <h3>Environment and Setup</h3>
+          <p>Use <strong>64-bit Windows, PowerShell, and Python 3.12.10</strong>. The pinned environment uses PyTorch 2.9.1+cpu and torchvision 0.24.1+cpu. A GPU is unnecessary. Run the commands in order in the same PowerShell session, from the repository root after cloning. <a href="https://www.python.org/downloads/release/python-31210/">Python installer</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/main/repro/README.md">Detailed reproduction guide</a></p>
+          <div class="command-block">
+            <button class="copy-command" type="button" aria-label="Copy environment setup commands" hidden>Copy</button>
+            <pre tabindex="0" aria-label="PowerShell environment setup commands"><code>git clone https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity.git
+Set-Location CMP5103-Loss-of-Plasticity
+py -3.12 -m venv .venv
+$train = '.\.venv\Scripts\python.exe'
+if ((&amp; $train --version) -ne 'Python 3.12.10') { throw 'Use Python 3.12.10.' }
+&amp; $train -m pip install -r requirements-cpu.lock.txt
+&amp; $train -m pip install --no-build-isolation --no-deps -e .</code></pre>
+            <span class="copy-status" role="status"></span>
+          </div>
+          <p>The included figures and tables document the completed study. The commands below run <strong>fresh experiments</strong> with the pinned settings and official MNIST. New outputs go to separate directories. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/main/repro/README.md#retrain-separately">Fresh-run workflow</a></p>
+
+          <h3>Reproduce the Main Experiments</h3>
+          <p>Start with a fresh <code>runs/retrained/</code> destination. The six configs run BP and CBP for all three paired seeds and save separate metrics and checkpoints under that directory. The MNIST download command creates the extracted files in <code>data/MNIST/raw/</code>.</p>
+          <div class="command-block">
+            <button class="copy-command" type="button" aria-label="Copy main experiment commands" hidden>Copy</button>
+            <pre tabindex="0" aria-label="PowerShell main experiment commands"><code>&amp; $train -B -c "from torchvision.datasets import MNIST; MNIST('data', train=True, download=True); MNIST('data', train=False, download=True)"
+foreach ($config in (Get-ChildItem repro/configs -File -Filter 'seed*.json' | Sort-Object Name)) {
+    &amp; $train -B -m p13.train --config $config.FullName --run-to-completion
+    if ($LASTEXITCODE -ne 0) { throw "Training failed for $($config.Name)." }
+}</code></pre>
+            <span class="copy-status" role="status"></span>
+          </div>
+          <p>If a run is interrupted, resume that run with <code>--resume</code>, its own checkpoint path, and <code>--run-to-completion</code>. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/tree/b76c9f73e09491b985a2f842e3a811ab6f8aab26/repro/configs">Pinned run configurations</a></p>
+
+          <h3>Reproduce the Extension</h3>
+          <p>After all six main runs finish, run the 27-branch adaptation study directly from their final checkpoints. The command saves its outputs under <code>runs/retrained/checkpoint-adaptation/</code>. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/extensions/checkpoint_adaptation/PROTOCOL.md">Extension protocol</a></p>
+          <div class="command-block">
+            <button class="copy-command" type="button" aria-label="Copy extension commands" hidden>Copy</button>
+            <pre tabindex="0" aria-label="PowerShell extension commands"><code>&amp; $train -B extensions/checkpoint_adaptation/run_probe.py --runs runs/retrained --output runs/retrained/checkpoint-adaptation</code></pre>
+            <span class="copy-status" role="status"></span>
+          </div>
+
+          <h3>Generate Results and Figures</h3>
+          <p>Use a separate environment for plotting. The analysis scripts read the completed run logs and generate statistics, CSV tables, and experimental plots. Use fresh output directories on repeat runs.</p>
+          <div class="command-block">
+            <button class="copy-command" type="button" aria-label="Copy results analysis commands" hidden>Copy</button>
+            <pre tabindex="0" aria-label="PowerShell results analysis commands"><code>&amp; $train -m venv tmp/results-analysis/.venv
+$plot = '.\tmp\results-analysis\.venv\Scripts\python.exe'
+&amp; $plot -m pip install -r results/requirements.txt
+$env:MPLCONFIGDIR = Join-Path $PWD 'tmp/results-analysis/mpl-cache'
+&amp; $plot -B results/plot_results.py --runs runs/retrained --output tmp/p13-fresh-plots/main
+&amp; $plot -B extensions/checkpoint_adaptation/analyze.py --run runs/retrained/checkpoint-adaptation --output tmp/p13-fresh-plots/extension</code></pre>
+            <span class="copy-status" role="status"></span>
+          </div>
+          <p>Regenerate <strong>Figures 1–8</strong> in a separate directory. Figure 2 uses the local MNIST files. The other methodology figures use Python’s standard library.</p>
+          <div class="command-block">
+            <button class="copy-command" type="button" aria-label="Copy methodology figure commands" hidden>Copy</button>
+            <pre tabindex="0" aria-label="PowerShell methodology figure commands"><code>$method = 'tmp/p13-fresh-plots/method'
+New-Item -ItemType Directory -Path $method -ErrorAction Stop | Out-Null
+&amp; $plot -B docs/figures/make_figure_01_loss_of_plasticity.py --output "$method/loss_of_plasticity.svg"
+&amp; $plot -B docs/figures/make_figure_02_permuted_mnist.py --mnist-raw data/MNIST/raw --output "$method/figure_02_permuted_mnist.svg"
+foreach ($script in (Get-ChildItem docs/figures -File -Filter 'make_figure_*.py' | Where-Object Name -Match '^make_figure_0[3-8]_')) {
+    $svg = $script.BaseName -replace '^make_', ''
+    &amp; $plot -B $script.FullName --output "$method/$svg.svg"
+}</code></pre>
+            <span class="copy-status" role="status"></span>
+          </div>
+
+          <h3>Expected Runtime</h3>
+          <p>The original CPU study took <strong>4 h 54 min</strong> across three paired sessions. The six worker durations summed to <strong>8 h 37 min</strong>, counting concurrent time once per worker. Use the latter as a planning reference for the serial commands above. The extension took <strong>3 min 53 s</strong>. Actual runtime depends on hardware, scheduling, and checkpoint I/O. <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/repro/README.md#retrain-separately">Main runtime notes</a> · <a href="https://github.com/MahmoudAwad7/CMP5103-Loss-of-Plasticity/blob/b76c9f73e09491b985a2f842e3a811ab6f8aab26/extensions/checkpoint_adaptation/README.md#checks-and-measured-runtime">Extension runtime</a></p>
+        </div>
+      </section>
+
+      <section class="method-section" id="references-ai-use" aria-labelledby="references-ai-use-title">
+        <h2 id="references-ai-use-title">References and AI Use</h2>
+        <div class="section-content">
+          <h3>References</h3>
+          <p>Dohare, S. (2026a). <cite>Learning forever using artificial neural networks</cite> [Doctoral dissertation, University of Alberta]. <a href="https://shibhansh.github.io/data/Dohare_Shibhansh_202601_PhD.pdf">Author-hosted dissertation</a></p>
+          <p>Dohare, S. (2026b). <cite>Loss of plasticity in deep continual learning</cite> (Commit a6b7958) [Computer software]. GitHub. <a href="https://github.com/shibhansh/loss-of-plasticity/tree/a6b79580d85f3025bdb601566d3627c5f489f13b">Authors’ reference implementation</a></p>
+          <p>Dohare, S., Hernandez-Garcia, J. F., Lan, Q., Rahman, P., Mahmood, A. R., &amp; Sutton, R. S. (2024). Loss of plasticity in deep continual learning. <cite>Nature, 632</cite>(8026), 768–774. <a href="https://doi.org/10.1038/s41586-024-07711-7">https://doi.org/10.1038/s41586-024-07711-7</a></p>
+          <p>Horwitz, E. (2025). <cite>Academic project page template</cite> [Website template]. GitHub. <a href="https://github.com/eliahuhorwitz/Academic-project-page-template">Template repository</a></p>
+          <p>LeCun, Y., Cortes, C., &amp; Burges, C. J. C. (1998). <cite>MNIST database of handwritten digits</cite> [Data set]. UCI Machine Learning Repository. <a href="https://doi.org/10.24432/C53K8Q">https://doi.org/10.24432/C53K8Q</a> · <a href="https://archive.ics.uci.edu/dataset/683/mnist">Dataset record</a></p>
+          <p>The Matplotlib Development Team. (2025). <cite>Matplotlib: Visualization with Python</cite> (Version 3.10.8) [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.17595503">https://doi.org/10.5281/zenodo.17595503</a></p>
+          <p>PyTorch Core Team. (2025). <cite>TorchVision</cite> (Version 0.24.1) [Computer software]. GitHub. <a href="https://github.com/pytorch/vision/releases/tag/v0.24.1">TorchVision release</a></p>
+          <p>PyTorch Team. (2025). <cite>PyTorch</cite> (Version 2.9.1) [Computer software]. GitHub. <a href="https://github.com/pytorch/pytorch/releases/tag/v2.9.1">PyTorch release</a></p>
+
+          <h3>AI Use Declaration</h3>
+          <p>ChatGPT (OpenAI, 2026a) and Codex (OpenAI, 2026b) were used to support research understanding, algorithm implementation, debugging, testing, and results analysis.</p>
+
+          <h3>AI Tool References</h3>
+          <p>OpenAI. (2026a). <cite>ChatGPT</cite> [Large language model]. <a href="https://chatgpt.com/">https://chatgpt.com/</a></p>
+          <p>OpenAI. (2026b). <cite>Codex</cite> [AI coding agent]. <a href="https://openai.com/codex/">https://openai.com/codex/</a></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="project-footer">
+    <p>Design based on the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template">Academic Project Page Template</a>.</p>
+  </footer>
+
+  <!-- Copy the markup inside these templates into a section as approved content arrives. -->
+  <template id="equation-markup">
+    <div class="equation" role="region" aria-label="Equation" tabindex="0">
+      <!-- Put display TeX between \[ and \]. Put inline TeX between \( and \). -->
+    </div>
+  </template>
+
+  <template id="figure-markup">
+    <figure class="scientific-figure">
+      <!-- Add an image with a source under figures/, descriptive alt text, and dimensions. -->
+      <figcaption><!-- Insert the approved caption. --></figcaption>
+    </figure>
+  </template>
+
+  <template id="table-markup">
+    <div class="table-scroll" role="region" aria-label="Table" tabindex="0">
+      <table>
+        <caption><!-- Insert the approved table caption. --></caption>
+        <thead>
+          <tr><th scope="col"><!-- Column heading --></th></tr>
+        </thead>
+        <tbody>
+          <tr><td><!-- Table value --></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </template>
+
+  <template id="worked-example-markup">
+    <div class="worked-example">
+      <h3>Worked example</h3>
+      <!-- Insert the approved example using paragraphs, equations, or an ordered list. -->
+    </div>
+  </template>
+</body>
+</html>
