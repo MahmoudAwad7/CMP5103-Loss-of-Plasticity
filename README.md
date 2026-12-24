@@ -2,6 +2,8 @@
 
 This project reproduces the BP–CBP accuracy-over-tasks comparison in the left panel of Extended Data Figure 4a at reduced scale. It uses three paired seeds, 150 tasks per run, 60,000 examples per task, and a three-hidden-layer ReLU MLP of width 100. The six main trajectories and the common-SGD checkpoint adaptation extension are complete. [Dohare et al. (2024)](https://doi.org/10.1038/s41586-024-07711-7)
 
+[Project Website — Full Academic Report](https://mahmoudawad7.github.io/CMP5103-Loss-of-Plasticity/)
+
 - [Academic project report source](docs/index.html)
 - [Main results and comparison with the paper](results/README.md)
 - [Checkpoint adaptation extension](extensions/checkpoint_adaptation/README.md)
