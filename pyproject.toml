@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cmp5103-p13-infrastructure"
+version = "0.1.0"
+description = "Online Permuted MNIST experiments with BP and Continual Backpropagation"
+requires-python = ">=3.11,<3.15"
+dependencies = ["torch>=2.6,<3", "torchvision>=0.21,<1", "numpy>=1.26,<3"]
+
+[project.optional-dependencies]
+test = ["pytest==8.4.2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --basetemp=.pytest-tmp"
+

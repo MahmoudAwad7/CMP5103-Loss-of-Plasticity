@@ -1,0 +1,5 @@
+src/p13/*.py text eol=lf
+extensions/checkpoint_adaptation/inputs.py text eol=lf
+extensions/checkpoint_adaptation/run_probe.py text eol=lf
+extensions/checkpoint_adaptation/PROTOCOL.md text eol=lf
+*.zip binary
